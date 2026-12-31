@@ -98,6 +98,7 @@ body.pre .panel,body.pre #status,body.pre #joy,body.pre #tbtns,body.pre #cross{d
 @media(max-width:760px){#info,.touch #info{right:148px;padding:10px 12px}#info h2{font-size:17px}#info h2 span{display:block;margin:0}#info p,.touch #info p{font-size:13px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}.touch #status{left:12px;right:12px;transform:none;justify-content:center;font-size:13px}#ctrl{max-height:calc(100vh - 84px)}}
 @media(max-height:780px) and (min-width:761px){#places button{min-height:29px;padding:2px 8px}#ctrl{gap:6px;padding:10px}.seg button,.btn{min-height:32px}.grp>b{margin-bottom:2px}}
 
+@media(max-height:480px){.touch #status{display:none}.touch #info{max-width:min(46vw,360px);right:88px;left:auto}.touch #info p{-webkit-line-clamp:2;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}.touch #door{bottom:18px}.touch #ride{bottom:14px}}
 #acts{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 #acts button{min-height:36px;border:1px solid rgba(240,191,82,.38);background:rgba(240,191,82,.10);color:var(--ink);border-radius:9px;font:500 13px "Noto Sans SC",sans-serif;cursor:pointer;padding:4px 8px;text-align:left}
 #acts button:hover{background:rgba(240,191,82,.22)}
@@ -179,9 +180,10 @@ body.pre .panel,body.pre #status,body.pre #joy,body.pre #tbtns,body.pre #cross{d
     <button id="go" disabled>正在加载…</button>
     <p id="loadTxt"></p>
     <details><summary>数据来源与真实程度</summary>
-      <p>建筑位置、轮廓和高度，道路、铁路、水面、绿地、店铺位置、地形和都道行道树来自公开数据。建筑数据测绘于 2020 年度，之后落成的麻布台之丘、歌舞伎町塔和东京 Midtown 八重洲是手工补上的。外立面、招牌文字、行人、车流、列车时刻、地标细节和全部室内都是按公开资料搭建的示意模型，不是扫描件；室内的画作、商品和海报为自创。开放时间与票价会变，出发前请看官网。</p>
+      <p>建筑位置、轮廓和高度，道路、铁路、水面、绿地、店铺位置、地形和都道行道树来自公开数据。建筑数据测绘于 2020 年度；之后落成或在建的主要塔楼（麻布台之丘、歌舞伎町塔、高轮、日本桥、晴海等）按 OpenStreetMap 当前轮廓和公布的高度补上，Torch Tower 按 2026 年 12 月的在建状态表现。测绘留空处另补了约 5800 栋普通楼，高度多为按周边估计。外立面、招牌文字、行人、车流、列车时刻、地标细节和全部室内都是按公开资料搭建的示意模型，不是扫描件；室内的画作、商品和海报为自创。开放时间与票价会变，出发前请看官网。</p>
       <p>建筑：<a href="https://github.com/indigo-lab/plateau-lod2-mvt">plateau-lod2-mvt</a>（indigo-lab，CC BY 4.0），由<a href="https://www.geospatial.jp/ckan/dataset/plateau-tokyo23ku-citygml-2020">国土交通省 Project PLATEAU 东京都23区</a>加工。道路、铁路、水面、绿地、店铺：© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap 贡献者</a>（ODbL 1.0），经 OpenMapTiles 格式瓦片与 <a href="https://github.com/CaDs/tokyo">CaDs/tokyo</a> 整理。地形：出典 <a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院</a>数值标高模型，已加工。行道树：<a href="https://catalog.data.metro.tokyo.lg.jp/dataset/t000014d2000000029">东京都街路树（都道・23区）</a>，经 <a href="https://github.com/shiwaku/tokyo-gairoju-3d-on-maplibre">shiwaku</a> 整理。map 目录下的衍生数据同样以 <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a> 提供。</p>
       <p>人物 Microsoft Rocketbox（MIT）；树木由 EZ-Tree 生成（MIT）；天空照片 Poly Haven（CC0）；引擎 three.js（MIT）。</p>
+      <p>版本 1.1.0 · 2026-12-31</p>
     </details>
   </div>
 </div>

@@ -36,7 +36,32 @@ Image.fromarray(a).save(OUT+'../tex/ground.webp',quality=82,method=6);Image.from
 Y=pickle.load(open('yama.pkl','rb'));L=sorted(Y.geoms,key=lambda l:-l.length);l=[g for g in L if 6000<g.length<12000][:2]
 for g in L[:14]: print('yama',round(g.length),[round(v) for v in g.coords[0]],[round(v) for v in g.coords[-1]])
 RR=[r for r in NET['RAIL'] if 'z' in r];pt=np.concatenate([r['P'] for r in RR]);pz=np.concatenate([r['z'] for r in RR]);kt=cKDTree(pt)
-g=max(Y.geoms,key=lambda l:l.length);s=np.arange(0,g.length,15);q=np.array([g.interpolate(v).coords[0] for v in s]);d_,i_=kt.query(q);zz=pz[i_];zz=np.convolve(np.pad(zz,6,'edge'),np.ones(13)/13,'valid');json.dump({'p':[[round(float(u),1),round(float(v),1),round(float(h),2)] for (u,v),h in zip(q,zz)]},open(OUT+'yamanote.json','w'));print('ride',len(q),q[0],q[-1],zz.min(),zz.max())
+g=max(Y.geoms,key=lambda l:l.length)
+pre=min(Y.geoms,key=lambda l:np.hypot(*(np.asarray(l.coords)[0,:2]-[-755,-5961]))+np.hypot(*(np.asarray(l.coords)[-1,:2]-[-345,-3974])));g=LineString(list(np.asarray(pre.coords)[:,:2])+list(np.asarray(g.coords)[1:,:2]))  # Shinagawa side first
+s=np.arange(0,g.length,15);q=np.array([g.interpolate(v).coords[0] for v in s]);d_,i_=kt.query(q);zz=pz[i_];zz=np.convolve(np.pad(zz,6,'edge'),np.ones(13)/13,'valid');EAST=[[round(float(u),1),round(float(v),1),round(float(h),2)] for (u,v),h in zip(q,zz)]
+# western half: Osaki -> Shibuya -> Shinjuku -> Mejiro, chained from the clipped pieces
+def chain(st,goal_y):
+    left=[l for l in Y.geoms if l.length>25 and max(c[0] for c in l.coords)<-1500];P=[];cur=np.array(st,float);d0=None
+    while left:
+        b=None
+        for l in left:
+            for rev in(0,1):
+                c=np.asarray(l.coords)[:,:2];c=c[::-1] if rev else c;d=np.hypot(*(c[0]-cur));
+                if d0 is not None and d>1:
+                    v=(c[0]-cur)/d
+                    if v@d0<.2: d+=60
+                u=c[min(3,len(c)-1)]-c[0];u=u/(np.hypot(*u)+1e-9)
+                if d0 is not None and u@d0<.3: d+=400
+                sc=d-min(l.length,3000)*.004
+                if b is None or sc<b[0]: b=(sc,d,l,c)
+        if b[1]>140: break
+        c=b[3];P+=c.tolist();left=[l for l in left if l is not b[2] and np.hypot(*(np.asarray(l.coords)[0,:2]-np.asarray(b[2].coords)[0,:2]))+np.hypot(*(np.asarray(l.coords)[-1,:2]-np.asarray(b[2].coords)[-1,:2]))>60 and np.hypot(*(np.asarray(l.coords)[-1,:2]-np.asarray(b[2].coords)[0,:2]))+np.hypot(*(np.asarray(l.coords)[0,:2]-np.asarray(b[2].coords)[-1,:2]))>60]
+        d0=(c[-1]-c[max(0,len(c)-4)]);d0=d0/(np.hypot(*d0)+1e-9);cur=c[-1];print('  piece',round(b[2].length),[round(v) for v in c[0]],[round(v) for v in c[-1]],'gap',round(b[1]))
+        if cur[1]>goal_y: break
+    return LineString(P)
+gW=chain((-1726,-5950),5700);s=np.arange(0,gW.length,15);qW=np.array([gW.interpolate(v).coords[0] for v in s]);d_,i_=kt.query(qW);zW=pz[i_];zW=np.convolve(np.pad(zW,6,'edge'),np.ones(13)/13,'valid');for_w=[[round(float(u),1),round(float(v),1),round(float(h),2)] for (u,v),h in zip(qW,zW)]
+print('west',len(qW),qW[0],qW[-1],zW.min(),zW.max(),'max step',np.hypot(*np.diff(qW,axis=0).T).max(),'off track',np.percentile(d_,[50,95,100]))
+json.dump({'p':EAST,'w':for_w},open(OUT+'yamanote.json','w'))
 # footprints near landmarks
 from shapely import STRtree
 tr=STRtree(P)

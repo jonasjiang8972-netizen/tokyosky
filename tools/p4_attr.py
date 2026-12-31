@@ -47,6 +47,35 @@ print('kinds',collections.Counter(kind.tolist()),'trades',collections.Counter(tr
 # temples elsewhere: use the POI layer
 for g,p in O['poi']:
     if p.get('class')=='place_of_worship' or p.get('subclass') in('buddhist','shinto'): pass
+# landmarks rebuilt by hand: drop the surveyed pieces that would wrap around them
+def rrect(x,y,a_,b_,deg): return shapely.affinity.rotate(shapely.box(x-a_,y-b_,x+a_,y+b_),deg)
+_t=STRtree(polys);drop=np.zeros(len(polys),bool)
+_R=rrect(1805.5,688.5,118,18.5,73.05);_sn,_cs=math.sin(math.radians(73.05)),math.cos(math.radians(73.05))
+for i in _t.query(_R,predicate='intersects'):
+    f=polys[i].intersection(_R).area/ar[i];c=polys[i].centroid;o_=-(c.x-1805.5)*_sn+(c.y-688.5)*_cs
+    if f>.3 or f>.08 and o_>6: drop[i]=True
+for i in _t.query(rrect(1805.5,688.5,150,60,73.05)): # canopies and stair towers left standing in front of the domes
+    c=polys[i].centroid;s_=(c.x-1805.5)*_cs+(c.y-688.5)*_sn;o_=-(c.x-1805.5)*_sn+(c.y-688.5)*_cs
+    if -136<s_<146 and 14<o_<72 and ar[i]<1200: drop[i]=True
+for x_,y_,r_ in((757,506,20),): drop|=(np.hypot(shapely.get_x(rp)-x_,shapely.get_y(rp)-y_)<r_)
+print('dropped at landmarks',drop.sum())
+k_=~drop;keys=[q for q,z_ in zip(keys,k_) if z_];polys=polys[k_];zs=zs[k_];ar=ar[k_];rp=rp[k_];kind=kind[k_];trade=trade[k_];nid=nid[k_]
+base=np.zeros(len(polys))
+_t=STRtree(polys)
+for p,h,b in pickle.load(open('base.pkl','rb')):
+    for i in _t.query(p,predicate='intersects'):
+        if abs(zs[i]-h)<.06: base[i]=b
+print('bridging parts',(base>0).sum())
+# temple, shrine and palace grounds: small surveyed buildings are timber halls, never offices or shops
+for q in (rrect(4575,4375,92,95,-5),rrect(230,1985,75,60,-7),Polygon([(-4420,-40),(-4090,-40),(-4090,240),(-4420,240)]),Polygon([(515,390),(735,390),(735,700),(515,700)])):
+    m=shapely.contains(q,rp)&(ar<2600);kind[m]=5;trade[m]=0;zs[m]=np.minimum(zs[m],16.5)
+# recent towers: 11 glass office, 12 flats; Metropolitan Government complex 9 (two-tone granite); Nihonkan of the science museum 10
+_t=STRtree(rp)
+for g,k in pickle.load(open('newk.pkl','rb')):
+    for i in _t.query(g,predicate='contains'): kind[i]=k;trade[i]=0
+for q,k in ((rrect(-4918,1598,62,31,-79),9),(rrect(-4955,1752,52,48,11),9),(rrect(-4806,1621,72,92,11),9),(rrect(2754,4584,44,44,0),10)):
+    m=shapely.contains(q,rp);print('kind',k,m.sum());kind[m]=k;trade[m]=0
+    if k==10: zs[m]=np.minimum(zs[m],16.2)
 # frontage
 E0=[];own=[];off=[0]
 for i,q in enumerate(polys):
@@ -57,7 +86,7 @@ for d_ in(1.4,2.6,4,5.5,7.5,10):
     b_=samp(bm,mx+nx*d_,my+ny*d_)>0; c=samp(rc,mx+nx*d_,my+ny*d_); blocked|=b_&(code==0)
     new=np.where(c>=4,3,np.where(c==3,2,np.where((c>=1)&(d_<5),1,0))); code=np.where((code==0)&~blocked,new,code)
 print('edges',len(E0),'frontage',np.bincount(code))
-pickle.dump(dict(keys=keys,polys=polys,zs=zs,ar=ar,kind=kind,trade=trade,nid=nid,names=[c[2] for c in CP],code=code,off=off,SG=SG),open('attr.pkl','wb'))
+pickle.dump(dict(keys=keys,polys=polys,zs=zs,ar=ar,kind=kind,trade=trade,base=base,nid=nid,names=[c[2] for c in CP],code=code,off=off,SG=SG),open('attr.pkl','wb'))
 # expressway levels
 hw=NET['HW']
 for r in hw:
@@ -87,14 +116,15 @@ for r in csv.DictReader(open(DATA+'/gairoju/data/tokyo_gairoju.csv',encoding='ut
     except Exception: h=6
     if h<2.5: continue
     s=r['樹種'];cnt[s]+=1
-    sp=2 if 'イチョウ' in s else 1 if 'サクラ' in s or 'ザクラ' in s else 3 if any(k in s for k in('マツ','スギ','ヒノキ','ヒマラヤ','メタセコイア')) else 0
+    sp=4 if any(k in s for k in('クスノキ','マテバシイ','シラカシ','アラカシ','ウバメガシ','ヤマモモ','タブノキ','スダジイ','クロガネモチ','モチノキ','オリーブ','ユズリハ','サンゴジュ','モッコク','ツバキ','キンモクセイ','シマトネリコ')) else 2 if 'イチョウ' in s else 1 if 'サクラ' in s or 'ザクラ' in s else 3 if any(k in s for k in('マツ','スギ','ヒノキ','ヒマラヤ','メタセコイア')) else 0
     TR.append([x,y,sp,min(1.5,max(.38,h/10))])
 print('street trees',len(TR),cnt.most_common(12))
-A=np.array(TR);bad=(samp(cw,A[:,0],A[:,1])>=2)|(samp(bm,A[:,0],A[:,1])>0)|(samp(wm,A[:,0],A[:,1])>0)
+road_=lambda X,Y:np.max([samp(cw,X+dx_,Y+dy_)>=2 for dx_,dy_ in((0,0),(.9,0),(-.9,0),(0,.9),(0,-.9))],0)
+A=np.array(TR);bad=road_(A[:,0],A[:,1])|(samp(bm,A[:,0],A[:,1])>0)|(samp(wm,A[:,0],A[:,1])>0)
 for r_ in(1,2,3,4,5):
     for k in range(12):
         if not bad.any(): break
-        X=A[:,0]+math.cos(k*math.pi/6)*r_;Y=A[:,1]+math.sin(k*math.pi/6)*r_;ok=bad&(samp(cw,X,Y)<2)&(samp(bm,X,Y)==0)&(samp(wm,X,Y)==0);A[ok,0]=X[ok];A[ok,1]=Y[ok];bad&=~ok
+        X=A[:,0]+math.cos(k*math.pi/6)*r_;Y=A[:,1]+math.sin(k*math.pi/6)*r_;ok=bad&~road_(X,Y)&(samp(bm,X,Y)==0)&(samp(wm,X,Y)==0);A[ok,0]=X[ok];A[ok,1]=Y[ok];bad&=~ok
 A=A[~bad];print('kept',len(A))
 pm=np.zeros((N,N),np.uint8)
 for r in NET['PATH']: cv2.polylines(pm,[px(r['g'].coords)],False,1,4,cv2.LINE_8,4)
@@ -115,5 +145,7 @@ for v,st in((2,8.6),(1,15.5)):
     gx,gy=np.meshgrid(np.arange(WB[0],WB[2],st),np.arange(WB[1],WB[3],st));gx=gx.ravel()+rng.uniform(-.42,.42,gx.size)*st;gy=gy.ravel()+rng.uniform(-.42,.42,gy.size)*st
     k=(samp(wood,gx,gy)==v)&(samp(cw,gx,gy)==0)&(samp(pm,gx,gy)==0)&(samp(wm,gx,gy)==0)&(samp(dt,gx,gy)>2.2);gx,gy=gx[k],gy[k];u=rng.random(len(gx))
     ueno=(np.hypot(gx-2500,gy-4300)<700);sp=np.where(u<.34,0,np.where(u<.62,1 if v==1 else 0,np.where(u<.74,2,3)));sp=np.where(ueno&(u<.6),1,sp)
+    # evergreen broadleaf (camphor, chinquapin, evergreen oak): most of Meiji Jingu's planted forest, half of the palace, a third of other woods
+    w_=rng.random(len(gx));meiji=(gx>-4750)&(gx<-3860)&(gy>-520)&(gy<680);pal=(gx>-700)&(gx<900)&(gy>-150)&(gy<1700);sp=np.where((sp<3)&(w_<np.where(meiji,.86,np.where(pal,.5,.34 if v==2 else .2)))&~ueno,4,sp);sp=np.where(meiji&(sp==1),0,sp)
     ex.append(np.stack([gx,gy,sp,rng.uniform(.75,1.45,len(gx))],1));print('wood' if v==2 else 'park',len(gx))
 A=np.concatenate([A]+ex);np.save('trees.npy',A.astype(np.float32));print('all trees',len(A))

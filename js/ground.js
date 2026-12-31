@@ -18,7 +18,7 @@ const EXTRA=[];                                                      /* hand-dra
 function mkLayers(t){const D=t.D,flat=l=>pathOf(l.flat());const Y={};
  Y.g=flat(D.g.concat(D.w));Y.s=flat(D.s);Y.walk=flat(D.walk);Y.road=flat(D.road);Y.lane=flat(D.lane);Y.water=flat(D.water.map(w=>w[1]));Y.path=pathOf(D.path,false);
  Y.ls=pathOf(D.ls.concat(D.ly),false);Y.ld=pathOf(D.ld,false);Y.stop=pathOf(D.stop,false);
- const b=new Path2D();t.B.forEach(q=>{const p=q.p;b.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)b.lineTo(p[i],p[i+1]);b.closePath()});Y.bld=b;
+ const b=new Path2D();t.B.forEach(q=>{if(q.base)return;const p=q.p;b.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)b.lineTo(p[i],p[i+1]);b.closePath()});Y.bld=b;
  Y.ex=EXTRA.filter(e=>{for(let i=0;i<e.p.length;i+=2){const x=e.p[i],y=e.p[i+1];if(x>t.bx-60&&x<t.bx+TS+60&&y>t.by-60&&y<t.by+TS+60)return true}return false}).map(e=>({t:e.t,p:pathOf([e.p.map((v,i)=>(v-(i%2?t.by:t.bx))*10)])}));
  t.L=Y}
 /* 0 lot 1 pavement 2 carriageway 3 building 4 gravel 5 green 6 shared lane 7 water */
@@ -51,11 +51,11 @@ function mkLevel(size,res){const L={size,res,ca:document.createElement('canvas')
  for(const[k,c]of[['ta','ca'],['tb','cb']]){const t=L[k]=new THREE.CanvasTexture(L[c]);t.anisotropy=ANI;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter}LV.push(L);return L}
 let gUni,MAPIMG=null;
 function initLevels(){const q=quality;mkLevel(170,q?2048:1024);mkLevel(760,q?2048:1024);const blk=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1,THREE.RGBAFormat);blk.needsUpdate=true;const far=T('ground',{wrapS:THREE.ClampToEdgeWrapping,wrapT:THREE.ClampToEdgeWrapping});
- gUni={mA0:{value:LV[0].ta},mB0:{value:LV[0].tb},mA1:{value:LV[1].ta},mB1:{value:LV[1].tb},mA2:{value:far},mB2:{value:blk},win0:LV[0].u,win1:LV[1].u,win2:{value:new THREE.Vector4(WCX,-WCY,WSZ,1)},tAs:{value:TX.asphalt},tAsN:{value:TX.asphaltN},tPv:{value:TX.pave},tPvN:{value:TX.paveN},tPl:{value:TX.plaza},tPlN:{value:TX.plazaN},tGr:{value:TX.grass},tSo:{value:TX.soil},uGr:{value:new THREE.Vector4(1,1,1,0)},uFor:{value:new THREE.Color()}}}
+ gUni={mA0:{value:LV[0].ta},mB0:{value:LV[0].tb},mA1:{value:LV[1].ta},mB1:{value:LV[1].tb},mA2:{value:far},mB2:{value:blk},win0:LV[0].u,win1:LV[1].u,win2:{value:new THREE.Vector4(WCX,-WCY,WSZ,1)},tAs:{value:TX.asphalt},tAsN:{value:TX.asphaltN},tPv:{value:TX.pave},tPvN:{value:TX.paveN},tPl:{value:TX.plaza},tPlN:{value:TX.plazaN},tGr:{value:TX.grass},tSo:{value:TX.soil},uGlow:GLOW,uGr:{value:new THREE.Vector4(1,1,1,0)},uFor:{value:new THREE.Color()}}}
 function updLevels(x,y,force){for(let i=0;i<2;i++){const L=LV[i];if(force||L.dirty||Math.max(Math.abs(L.c[0]-x),Math.abs(L.c[1]-y))>L.size*.17){paint(L,x,y);if(!force)return}}}
 const GF=`
 uniform sampler2D mA0,mB0,mA1,mB1,mA2,mB2,tAs,tAsN,tPv,tPvN,tPl,tPlN,tGr,tSo;
-uniform vec4 win0,win1,win2,uGr;uniform vec3 uFor;
+uniform vec4 win0,win1,win2,uGr;uniform vec3 uFor;uniform float uGlow;
 vec3 gNt=vec3(0.,0.,1.);float gR=.9;
 vec2 muv(vec4 r){return vec2((vWPos.x-r.x)/r.z+.5,.5-(vWPos.z-r.y)/r.z);}
 vec3 nmx(vec4 t){return t.xyz*2.-1.;}
@@ -89,7 +89,7 @@ const GMAIN=`
  gR=.88*w.r+.78*w.g+.98*(w.b+w.a+forest)+.86*alley;gR-=mk*.15;
  float pud=uWet*(w.r+w.g*.6+alley*.7)*smoothstep(.52,.60,texture2D(uDet,p*.045).g);gR=mix(gR,.05,pud);c*=1.-.45*pud;gNt=normalize(mix(gNt,vec3(0.,0.,1.),pud));
  gAO=1.-clamp(B.g*.95,0.,.62);gSnowK=1.-w.r*.55*(1.-smoothstep(.8,1.,uSnow));
- vec3 cg=mix(c,vec3(dot(c,vec3(.4,.5,.1))),.55*w.b);gEm+=cg*(vec3(1.,.70,.40)*B.b*3.2+vec3(1.,.80,.60)*B.g*1.7*(1.-forest)*(1.-w.b)+vec3(.55,.50,.52)*.085)*uNight;
+ vec3 cg=mix(c,vec3(dot(c,vec3(.4,.5,.1))),.55*w.b);gEm+=cg*(vec3(1.,.70,.40)*B.b*3.2+vec3(1.,.80,.60)*B.g*1.7*(1.-forest)*(1.-w.b)+vec3(.55,.50,.52)*.085+(vec3(1.,.82,.68)*(.10+B.g*1.5)+.02*cos(6.28*(vnoise(p*.05)+vec3(0.,.33,.67))))*uGlow)*uNight;
  diffuseColor.rgb=c;}
 `;
 let groundMat,coarse;

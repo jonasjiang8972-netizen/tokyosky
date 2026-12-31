@@ -2,6 +2,7 @@
 import os
 DATA=os.environ.get('TOKYO_DATA','data')   # 原始数据目录，见 fetch_sources.sh
 SITE=os.environ.get('TOKYO_SITE','..')     # 网页根目录
+REF=os.path.join(os.path.dirname(os.path.abspath(__file__)),'ref')
 import math,glob,os,pickle,gzip,sys,collections,json
 import numpy as np, mapbox_vector_tile as mvt, shapely
 from shapely.geometry import shape,box,Polygon,LineString,MultiPolygon

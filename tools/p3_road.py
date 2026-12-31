@@ -63,9 +63,15 @@ def nameof(g):
         if q: return q
     return ''
 lines=collections.defaultdict(list)
+# short "tunnels" that are really streets passing under a railway viaduct stay at ground level
+_rl=[g for g,p in O['transportation'] if p.get('class') in('rail','light_rail','narrow_gauge','transit') and p.get('brunnel')!='tunnel']; _rt=STRtree(_rl); from scipy.spatial import cKDTree as _K; _lk=_K(np.load(REF+'/lifted.npy')) # lifted.npy: points of track more than 3.2 m above the street, from the level pass below
+_tn=[q for g,p in O['transportation'] if p.get('brunnel')=='tunnel' and p.get('class') in('trunk','primary','secondary','tertiary','minor','service') for q in (g.geoms if hasattr(g,'geoms') else [g]) if q.geom_type=='LineString']
+_mg=linemerge(MultiLineString(_tn)); _mg=[q for q in (_mg.geoms if hasattr(_mg,'geoms') else [_mg]) if q.length<80 and len(_rt.query(q,predicate='intersects')) and all(_lk.query(shapely.intersection(q,_rl[i]).centroid.coords[0])[0]<9 for i in _rt.query(q,predicate='intersects'))]
+print('streets under viaducts',len(_mg),'of',len(_tn),'| m',round(sum(q.length for q in _mg))); _ms=STRtree([q.buffer(.3) for q in _mg])
+under=lambda q: any(q.difference(_ms.geometries[i]).length<.5 for i in _ms.query(q,predicate='intersects'))
 for g,p in O['transportation']:
     c=p.get('class')
-    if g.geom_type.endswith('Polygon') or p.get('brunnel')=='tunnel': continue
+    if g.geom_type.endswith('Polygon') or p.get('brunnel')=='tunnel' and (c in('rail','light_rail','motorway','transit','narrow_gauge') or not under(g)): continue
     for q in (g.geoms if hasattr(g,'geoms') else [g]):
         if q.geom_type=='LineString' and q.length>.5: lines[(c,bool(p.get('oneway')),bool(p.get('ramp')),p.get('brunnel')=='bridge',p.get('service') or '')].append(q)
 ROAD=[];RAIL=[];HW=[];PATH=[]

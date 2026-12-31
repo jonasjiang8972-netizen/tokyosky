@@ -33,16 +33,20 @@ nowire=shapely.union_all([q for n,q in WARD if n in('千代田区','中央区')]
 by=collections.defaultdict(list)
 for i,k in enumerate(AT['keys']): by[k].append(i)
 polys=AT['polys'];code=AT['code'];off=AT['off']
-KON=('convenience',);poi=[]
+import re
+KONB=re.compile(r'ローソン|lawson|ファミリー|family|セブン|seven|7-|ミニストップ|ministop|デイリー|daily|new ?days|ニューデイズ|サンクス|サークル|ポプラ|生活彩家|セイコーマート|コンビニ|まいばすけっと|ヤマザキ|キヨスク|kiosk|スリーエフ|ベルマート',re.I)
+IZK=re.compile(r'居酒屋|酒場|酒蔵|酒処|酒亭|焼[鳥き]|やきとり|炉端|串|もつ|鳥|海鮮|魚|おでん|立ち?飲み|庄や|白木屋|魚民|笑笑|和民|つぼ八|月の雫|養老|世界の山ちゃん|てけてけ|磯丸|塚田|北の家族|さくら水産|土間土間|金の蔵|屋$|家$|亭$')
+poi=[]
 for g,p in O['poi']:
     c,s,n=p.get('class'),p.get('subclass'),p.get('name:latin') or ''
     if g.geom_type!='Point': continue
-    k={'convenience':1,'bar':3,'pub':3,'restaurant':4,'fast_food':4,'cafe':5}.get(s or c,0)
-    if c=='beer': k=3
+    k={'convenience':1,'pub':3,'restaurant':4,'fast_food':4,'cafe':5}.get(s or c,0)
+    if k==1 and n and not KONB.search(n): k=8                      # tagged as a convenience store but trading as something else
+    if k==3 and n and (not IZK.search(n) or re.search('製麺所|五右衛門|うどん|パスタ|カフェ',n)): k=8                        # bars, clubs and pubs do not get the ramen-izakaya room
     if s=='subway_entrance' or (s=='station' and 0): k=6
     if c=='bus_stop' or s=='bus_stop': k=7
     if n and ('ラーメン' in n or 'らーめん' in n or 'らぁめん' in n or '拉麺' in n or '麺' in n): k=2
-    if n and any(t in n for t in ('居酒屋','酒場')): k=3
+    if n and any(t in n for t in ('居酒屋','酒場')) and 'ガールズ' not in n: k=3
     if k==0 and (not n or c in('parking','bus_stop','atm','entrance','dentist','doctors','laundry')): continue
     if k in(4,5,3) and not n: continue
     poi.append((g.x,g.y,k,n[:18]))
@@ -78,7 +82,7 @@ def tile(k):
     for i in ids:
         c=np.asarray(polys[i].exterior.coords)[:-1];h=AT['zs'][i];n=len(c)
         if n>250: continue
-        kd=AT['kind'][i];cen=c.mean(0);hd.append((n,min(65535,int(round(h*10))),(15 if kd==255 else int(kd)),int(AT['trade'][i])));co.append(np.clip(np.round((c-[bx,by_])*10),0,6000));cd.append(code[off[i]:off[i]+n])
+        kd=AT['kind'][i];cen=c.mean(0);hd.append((n,min(65535,int(round(h*10))),(15 if kd==255 else int(kd)),int(AT['trade'][i])|min(255,int(round(AT['base'][i]*2)))<<8));co.append(np.clip(np.round((c-[bx,by_])*10),0,6000));cd.append(code[off[i]:off[i]+n])
     if ids: D['b']=b64(np.concatenate([np.array([len(hd)],'<u4').view('<u2'),np.array(hd,'<u2').ravel(),np.concatenate(co).astype('<u2').ravel()]));D['e']=b64(np.concatenate(cd).astype(np.uint8))
     def un(t,G,mg):
         i=t.query(tm);
