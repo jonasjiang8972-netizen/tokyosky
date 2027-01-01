@@ -183,7 +183,7 @@ body.pre .panel,body.pre #status,body.pre #joy,body.pre #tbtns,body.pre #cross{d
       <p>建筑位置、轮廓和高度，道路、铁路、水面、绿地、店铺位置、地形和都道行道树来自公开数据。建筑数据测绘于 2020 年度；之后落成或在建的主要塔楼（麻布台之丘、歌舞伎町塔、高轮、日本桥、晴海等）按 OpenStreetMap 当前轮廓和公布的高度补上，Torch Tower 按 2026 年 12 月的在建状态表现。测绘留空处另补了约 5800 栋普通楼，高度多为按周边估计。外立面、招牌文字、行人、车流、列车时刻、地标细节和全部室内都是按公开资料搭建的示意模型，不是扫描件；室内的画作、商品和海报为自创。开放时间与票价会变，出发前请看官网。</p>
       <p>建筑：<a href="https://github.com/indigo-lab/plateau-lod2-mvt">plateau-lod2-mvt</a>（indigo-lab，CC BY 4.0），由<a href="https://www.geospatial.jp/ckan/dataset/plateau-tokyo23ku-citygml-2020">国土交通省 Project PLATEAU 东京都23区</a>加工。道路、铁路、水面、绿地、店铺：© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap 贡献者</a>（ODbL 1.0），经 OpenMapTiles 格式瓦片与 <a href="https://github.com/CaDs/tokyo">CaDs/tokyo</a> 整理。地形：出典 <a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院</a>数值标高模型，已加工。行道树：<a href="https://catalog.data.metro.tokyo.lg.jp/dataset/t000014d2000000029">东京都街路树（都道・23区）</a>，经 <a href="https://github.com/shiwaku/tokyo-gairoju-3d-on-maplibre">shiwaku</a> 整理。map 目录下的衍生数据同样以 <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a> 提供。</p>
       <p>人物 Microsoft Rocketbox（MIT）；树木由 EZ-Tree 生成（MIT）；天空照片 Poly Haven（CC0）；引擎 three.js（MIT）。</p>
-      <p>版本 1.1.0 · 2026-12-31</p>
+      <p>版本 1.2.0 · 2027-01-01</p>
     </details>
   </div>
 </div>
@@ -191,7 +191,7 @@ body.pre .panel,body.pre #status,body.pre #joy,body.pre #tbtns,body.pre #cross{d
 <script>
 {const f=m=>{const g=document.getElementById('go');g.textContent='无法启动';const p=document.createElement('p');p.className='note err';p.textContent=m;g.after(p)};
 window.__onfail=e=>f('加载失败：'+(e&&e.message||e)+'。请刷新重试；如果仍不行，可能是浏览器不支持 WebGL 2。');
-if(typeof THREE==='undefined')f('3D 引擎未能加载，请检查网络后刷新页面。');else for(const n of['core','ground','shade','city','life','landmarks','interiors','ui']){const s=document.createElement('script');s.async=false;s.src='js/'+n+'.js';s.onerror=()=>f('程序文件未能加载，请刷新页面。');document.body.append(s)}}
+if(typeof THREE==='undefined')f('3D 引擎未能加载，请检查网络后刷新页面。');else for(const n of['core','ground','shade','city','life','landmarks','bake','interiors','detail','ui']){const s=document.createElement('script');s.async=false;s.src='js/'+n+'.js';s.onerror=()=>f('程序文件未能加载，请刷新页面。');document.body.append(s)}}
 </script>
 </body>
 </html>

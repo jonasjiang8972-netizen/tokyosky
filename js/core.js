@@ -75,7 +75,7 @@ function patch(m,key,o={}){m.defines=Object.assign(m.defines||{},{USE_FARS:1});
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.83,.88),clamp(sn,0.,.96));roughnessFactor=mix(roughnessFactor,.75,sn);metalnessFactor*=1.-sn;
  float wt=uWet*smoothstep(.3,.9,up);diffuseColor.rgb*=1.-.38*wt;roughnessFactor=mix(roughnessFactor,min(roughnessFactor,.32),wt);}`))
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=gEm;\n'+(o.e||''))
-   .replace('#include <aomap_fragment>','#include <aomap_fragment>\nreflectedLight.indirectDiffuse*=gAO;reflectedLight.indirectSpecular*=gAO;')
+   .replace('#include <aomap_fragment>','#include <aomap_fragment>\nreflectedLight.indirectDiffuse*=gAO;reflectedLight.indirectSpecular*=gAO;'+(o.p||''))
    .replace('#include <fog_fragment>',FOG+(m.transparent?'':'gl_FragColor.a=length(vWPos-cameraPosition);if(!(dot(gl_FragColor.rgb,vec3(1.))<1e4))gl_FragColor.rgb=min(uFogC,vec3(1.));'));
   s.fragmentShader=f};
  m.customProgramCacheKey=()=>key;return m}

@@ -1,10 +1,12 @@
 # 东京 3D 漫游地图 · TokyoSky
 
-当前版本 **1.1.0**（2026-12-31），改动见 [CHANGELOG.md](CHANGELOG.md)。
+当前版本 **1.2.0**（2027-01-01），改动见 [CHANGELOG.md](CHANGELOG.md)。
 
 在浏览器里走进东京。市中心约 150 平方公里按真实地图数据 1:1 重建，可以步行、航拍、坐山手线，也可以推门进去参观。
 
 ![画面](docs/preview.webp)
+
+![室内](docs/interiors.webp)
 
 ## 运行
 
@@ -54,6 +56,8 @@ python3 -m http.server 8000
 | `js/life.js` | 行人、车辆、树木、山手线 |
 | `js/landmarks.js` | 地标、观景台、地点列表 |
 | `js/interiors.js` | 室内场景 |
+| `js/bake.js` | 室内光照烘焙（体素遮蔽、灯具直射与一次反弹）、商品与标签图集 |
+| `js/detail.js` | 各室内、车厢与观景台的陈设 |
 | `js/ui.js` | 操作、小地图、面板、主循环 |
 | `map/` | 地图数据。`t_列_行.json` 是 3×3 个 z16 瓦片一块的街区 |
 | `tex/` `trees/` `people/` | 贴图、树、人物 |
